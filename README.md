@@ -1,4 +1,6 @@
-# Sales Forecasting Using Time Series Analysis
+# Sales Forecasting
+
+[Explore the interactive forecast comparison](https://aaryamody.app/projects/sales-forecasting/#demo) · [Read the case study](https://aaryamody.app/projects/sales-forecasting/)
 
 A leakage-aware forecasting project with explicit dataset contracts, chronological evaluation, reproducible artifacts, and a manifest-backed dashboard.
 
