@@ -136,20 +136,27 @@ def _load_prepared(args: argparse.Namespace) -> PreparedSeries:
     return prepared
 
 
-def _experiment_from_args(args: argparse.Namespace) -> ExperimentSpec:
-    return ExperimentSpec(
+def _record_and_print(
+    args: argparse.Namespace, prepared: PreparedSeries, model_specs: list[ModelSpec]
+) -> int:
+    experiment = ExperimentSpec(
         initial_train_size=args.initial_train_size,
         horizon=args.horizon,
         step=args.step,
         baseline_model="naive_last_value",
         missing_policy=args.missing_policy,
     )
-
-
-def _print_run(run) -> None:
+    run = record_experiment(
+        prepared,
+        model_specs,
+        experiment,
+        artifact_root=args.artifact_root,
+        code_revision=_git_revision(),
+    )
     print(f"run_id: {run.run_id}")
     print(f"run_dir: {run.run_dir}")
     print(run.leaderboard.table.to_string(index=False))
+    return 0
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -187,27 +194,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if len(model_specs) < 2:
         raise ValueError("run requires at least one challenger in addition to the baseline")
 
-    run = record_experiment(
-        prepared,
-        model_specs,
-        _experiment_from_args(args),
-        artifact_root=args.artifact_root,
-        code_revision=_git_revision(),
-    )
-    _print_run(run)
-    return 0
+    return _record_and_print(args, prepared, model_specs)
 
 
 def _read_grid(path: Path) -> dict[str, list[Any]]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not data:
         raise ValueError("grid JSON must be a non-empty object")
-    grid: dict[str, list[Any]] = {}
     for key, values in data.items():
         if not isinstance(key, str) or not isinstance(values, list) or not values:
             raise ValueError("grid entries must map parameter names to non-empty JSON arrays")
-        grid[key] = values
-    return grid
+    return data
 
 
 def _cmd_tune(args: argparse.Namespace) -> int:
@@ -239,15 +236,7 @@ def _cmd_tune(args: argparse.Namespace) -> int:
             metadata={"source": "cli", "grid_file": str(args.grid)},
         ),
     ]
-    run = record_experiment(
-        prepared,
-        model_specs,
-        _experiment_from_args(args),
-        artifact_root=args.artifact_root,
-        code_revision=_git_revision(),
-    )
-    _print_run(run)
-    return 0
+    return _record_and_print(args, prepared, model_specs)
 
 
 def _cmd_ensemble(args: argparse.Namespace) -> int:
@@ -291,15 +280,7 @@ def _cmd_ensemble(args: argparse.Namespace) -> int:
         )
     )
 
-    run = record_experiment(
-        prepared,
-        model_specs,
-        _experiment_from_args(args),
-        artifact_root=args.artifact_root,
-        code_revision=_git_revision(),
-    )
-    _print_run(run)
-    return 0
+    return _record_and_print(args, prepared, model_specs)
 
 
 def _add_experiment_arguments(parser: argparse.ArgumentParser) -> None:
